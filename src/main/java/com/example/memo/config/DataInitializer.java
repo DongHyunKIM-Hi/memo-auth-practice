@@ -22,22 +22,25 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
         // 회원 1 = 관리자, 회원 2·3 = 일반 회원
         memberRepository.save(new Member("member1@example.com", "관리자", Role.ADMIN));
-        memberRepository.save(new Member("member2@example.com", "열공회원", Role.USER));
-        memberRepository.save(new Member("member3@example.com", "새싹회원", Role.USER));
+        Member member2 = memberRepository.save(new Member("member2@example.com", "열공회원", Role.USER));
+        Member member3 = memberRepository.save(new Member("member3@example.com", "새싹회원", Role.USER));
 
-        // 메모 1
+        // 메모 1: 회원 2의 공개 메모
         memoRepository.save(new Memo(
                 "JPA 지연 로딩 정리",
-                "LAZY는 연관 객체를 실제로 쓸 때 조회하고, EAGER는 처음부터 함께 조회합니다. 기본은 LAZY로 둡니다."));
+                "LAZY는 연관 객체를 실제로 쓸 때 조회하고, EAGER는 처음부터 함께 조회합니다. 기본은 LAZY로 둡니다.",
+                false, member2));
 
-        // 메모 2
+        // 메모 2: 회원 2의 비밀 메모
         memoRepository.save(new Memo(
                 "수료 후 진로 고민",
-                "개인 사정이 섞여 있어 비밀 메모로 둡니다. 백엔드와 데이터 엔지니어 중 어느 쪽을 준비할지 고민입니다."));
+                "개인 사정이 섞여 있어 비밀 메모로 둡니다. 백엔드와 데이터 엔지니어 중 어느 쪽을 준비할지 고민입니다.",
+                true, member2));
 
-        // 메모 3
+        // 메모 3: 회원 3의 공개 메모
         memoRepository.save(new Memo(
                 "@Transactional 붙이는 자리",
-                "여러 저장 작업을 하나로 묶는 서비스 메서드에 붙입니다. 하나라도 실패하면 전부 되돌립니다."));
+                "여러 저장 작업을 하나로 묶는 서비스 메서드에 붙입니다. 하나라도 실패하면 전부 되돌립니다.",
+                false, member3));
     }
 }

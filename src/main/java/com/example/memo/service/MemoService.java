@@ -1,11 +1,14 @@
 package com.example.memo.service;
 
+import com.example.memo.domain.Member;
 import com.example.memo.domain.Memo;
 import com.example.memo.dto.MemoCreateRequest;
 import com.example.memo.dto.MemoResponse;
 import com.example.memo.dto.MemoSummaryResponse;
 import com.example.memo.dto.MemoUpdateRequest;
+import com.example.memo.exception.ForbiddenException;
 import com.example.memo.exception.NotFoundException;
+import com.example.memo.repository.MemberRepository;
 import com.example.memo.repository.MemoRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -17,10 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemoService {
 
     private final MemoRepository memoRepository;
+    private final MemberRepository memberRepository;
 
     @Transactional
-    public MemoResponse create(MemoCreateRequest request) {
-        Memo memo = new Memo(request.getTitle(), request.getContent());
+    public MemoResponse create(Long memberId, MemoCreateRequest request) {
+        Member author = findMember(memberId);
+        Memo memo = new Memo(
+                request.getTitle(), request.getContent(), request.isSecret(), author);
         memoRepository.save(memo);
         return new MemoResponse(memo);
     }
@@ -33,26 +39,53 @@ public class MemoService {
     }
 
     @Transactional(readOnly = true)
-    public MemoResponse getMemo(Long id) {
+    public MemoResponse getMemo(Long id, Long memberId) {
         Memo memo = findMemo(id);
+        // 비밀 메모는 작성자와 관리자만 볼 수 있습니다.
+        if (memo.isSecret() && !canRead(memo, memberId)) {
+            throw new ForbiddenException("비밀 메모는 작성자와 관리자만 볼 수 있습니다");
+        }
         return new MemoResponse(memo);
     }
 
     @Transactional
-    public MemoResponse update(Long id, MemoUpdateRequest request) {
+    public MemoResponse update(Long id, Long memberId, MemoUpdateRequest request) {
         Memo memo = findMemo(id);
+        Member member = findMember(memberId);
+        // 수정은 작성자만 할 수 있습니다. 관리자도 남의 글을 고치지 못합니다.
+        if (!memo.isWrittenBy(member)) {
+            throw new ForbiddenException("메모는 작성자만 수정할 수 있습니다");
+        }
         memo.update(request.getTitle(), request.getContent());
         return new MemoResponse(memo);
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, Long memberId) {
         Memo memo = findMemo(id);
+        Member member = findMember(memberId);
+        // 삭제는 작성자와 관리자가 할 수 있습니다.
+        if (!memo.isWrittenBy(member) && !member.isAdmin()) {
+            throw new ForbiddenException("메모는 작성자와 관리자만 삭제할 수 있습니다");
+        }
         memoRepository.delete(memo);
+    }
+
+    private boolean canRead(Memo memo, Long memberId) {
+        if (memberId == null) {
+            return false;
+        }
+        Member member = findMember(memberId);
+        return memo.isWrittenBy(member) || member.isAdmin();
     }
 
     private Memo findMemo(Long id) {
         return memoRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("메모를 찾을 수 없습니다: " + id));
+    }
+
+    private Member findMember(Long memberId) {
+        return memberRepository.findById(memberId)
+                .orElseThrow(() -> new NotFoundException("회원을 찾을 수 없습니다: " + memberId));
     }
 }
