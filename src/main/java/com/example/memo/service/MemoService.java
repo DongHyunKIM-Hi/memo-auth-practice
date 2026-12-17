@@ -71,6 +71,17 @@ public class MemoService {
         memoRepository.delete(memo);
     }
 
+    // 세션에 쌓인 번호로 메모를 찾습니다. 번호 순서를 그대로 지킵니다.
+    @Transactional(readOnly = true)
+    public List<MemoSummaryResponse> getMemosByIds(List<Long> ids) {
+        return ids.stream()
+                .map(memoRepository::findById)
+                .filter(java.util.Optional::isPresent)
+                .map(java.util.Optional::get)
+                .map(MemoSummaryResponse::new)
+                .toList();
+    }
+
     private boolean canRead(Memo memo, Long memberId) {
         if (memberId == null) {
             return false;
