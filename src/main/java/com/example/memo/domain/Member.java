@@ -26,7 +26,7 @@ public class Member {
     @Column(nullable = false)
     private String nickname;
 
-    // 아직 평문입니다. DB를 열어 보면 비밀번호가 그대로 보입니다. Stage 4에서 해시로 바꿉니다.
+    // 되돌릴 수 없는 형태로 바꿔 보관합니다.
     @Column(nullable = false)
     private String password;
 
@@ -39,10 +39,6 @@ public class Member {
         this.nickname = nickname;
         this.password = password;
         this.role = role;
-    }
-
-    public boolean matches(String rawPassword) {
-        return this.password.equals(rawPassword);
     }
 
     public boolean isAdmin() {

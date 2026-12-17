@@ -3,12 +3,12 @@ package com.example.memo.service;
 import com.example.memo.domain.Member;
 import com.example.memo.domain.Role;
 import com.example.memo.dto.MemberResponse;
-import com.example.memo.dto.LoginRequest;
 import com.example.memo.dto.SignupRequest;
 import com.example.memo.exception.DuplicateEmailException;
 import com.example.memo.exception.UnauthenticatedException;
 import com.example.memo.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,29 +17,25 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private final MemberRepository memberRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public MemberResponse signup(SignupRequest request) {
         if (memberRepository.existsByEmail(request.getEmail())) {
             throw new DuplicateEmailException("이미 가입된 이메일입니다: " + request.getEmail());
         }
-        // 비밀번호를 받은 그대로 저장합니다. 지금은 일부러 이렇게 둡니다.
+        // 받은 비밀번호를 그대로 저장하지 않습니다.
         Member member = new Member(
-                request.getEmail(), request.getNickname(), request.getPassword(), Role.USER);
+                request.getEmail(), request.getNickname(),
+                passwordEncoder.encode(request.getPassword()), Role.USER);
         memberRepository.save(member);
         return new MemberResponse(member);
     }
 
-    // 이메일과 비밀번호를 확인하고, 맞으면 그 회원을 돌려줍니다.
-    // 세션에 무엇을 담을지는 여기서 정하지 않습니다. 그것은 웹 쪽 일입니다.
     @Transactional(readOnly = true)
-    public Member login(LoginRequest request) {
-        Member member = memberRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new UnauthenticatedException("이메일 또는 비밀번호가 맞지 않습니다"));
-        if (!member.matches(request.getPassword())) {
-            // 없는 이메일일 때와 같은 메시지입니다. 어느 쪽이 틀렸는지 알려 주지 않습니다.
-            throw new UnauthenticatedException("이메일 또는 비밀번호가 맞지 않습니다");
-        }
-        return member;
+    public MemberResponse findMember(Long memberId) {
+        return memberRepository.findById(memberId)
+                .map(MemberResponse::new)
+                .orElseThrow(() -> new UnauthenticatedException("회원을 찾을 수 없습니다"));
     }
 }
