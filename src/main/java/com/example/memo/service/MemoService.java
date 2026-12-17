@@ -8,6 +8,7 @@ import com.example.memo.dto.MemoSummaryResponse;
 import com.example.memo.dto.MemoUpdateRequest;
 import com.example.memo.exception.ForbiddenException;
 import com.example.memo.exception.NotFoundException;
+import com.example.memo.exception.UnauthenticatedException;
 import com.example.memo.repository.MemberRepository;
 import com.example.memo.repository.MemoRepository;
 import java.util.List;
@@ -42,8 +43,14 @@ public class MemoService {
     public MemoResponse getMemo(Long id, Long memberId) {
         Memo memo = findMemo(id);
         // 비밀 메모는 작성자와 관리자만 볼 수 있습니다.
-        if (memo.isSecret() && !canRead(memo, memberId)) {
-            throw new ForbiddenException("비밀 메모는 작성자와 관리자만 볼 수 있습니다");
+        // 로그인하지 않았으면 401, 로그인했지만 남의 글이면 403입니다.
+        if (memo.isSecret()) {
+            if (memberId == null) {
+                throw new UnauthenticatedException("로그인이 필요합니다");
+            }
+            if (!canRead(memo, memberId)) {
+                throw new ForbiddenException("비밀 메모는 작성자와 관리자만 볼 수 있습니다");
+            }
         }
         return new MemoResponse(memo);
     }
@@ -83,9 +90,6 @@ public class MemoService {
     }
 
     private boolean canRead(Memo memo, Long memberId) {
-        if (memberId == null) {
-            return false;
-        }
         Member member = findMember(memberId);
         return memo.isWrittenBy(member) || member.isAdmin();
     }

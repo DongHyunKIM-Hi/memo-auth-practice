@@ -4,7 +4,6 @@ import com.example.memo.dto.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -26,11 +25,18 @@ public class GlobalExceptionHandler {
         return ApiResponse.error("FORBIDDEN", e.getMessage());
     }
 
-    // 자기 번호를 적지 않으면 400입니다.
-    @ExceptionHandler(MissingRequestHeaderException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ApiResponse<Void> handleMissingHeader(MissingRequestHeaderException e) {
-        return ApiResponse.error("MISSING_HEADER", "필수 헤더가 없습니다: " + e.getHeaderName());
+    // 로그인하지 않았거나 로그인에 실패하면 401입니다.
+    @ExceptionHandler(UnauthenticatedException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ApiResponse<Void> handleUnauthenticated(UnauthenticatedException e) {
+        return ApiResponse.error("UNAUTHENTICATED", e.getMessage());
+    }
+
+    // 이미 가입된 이메일이면 409입니다.
+    @ExceptionHandler(DuplicateEmailException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ApiResponse<Void> handleDuplicateEmail(DuplicateEmailException e) {
+        return ApiResponse.error("DUPLICATE_EMAIL", e.getMessage());
     }
 
     // 요청 본문 검증(@Valid)에 실패하면 400입니다.
